@@ -1,0 +1,36 @@
+http:
+  routers:
+    api1:
+      rule: "PathPrefix(`/api1`)"
+      service: api1
+      entryPoints:
+        - web
+      middlewares:
+        - api1-strip
+    api2:
+      rule: "PathPrefix(`/api2`)"
+      service: api2
+      entryPoints:
+        - web
+      middlewares:
+        - api2-strip
+
+  middlewares:
+    api1-strip:
+      stripPrefix:
+        prefixes:
+          - "/api1"
+    api2-strip:
+      stripPrefix:
+        prefixes:
+          - "/api2"
+
+  services:
+    api1:
+      loadBalancer:
+        servers:
+          - url: "http://api1:8001"
+    api2:
+      loadBalancer:
+        servers:
+          - url: "http://api2:8000"

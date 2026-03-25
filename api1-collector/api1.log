@@ -1,0 +1,8 @@
+INFO:     Will watch for changes in these directories: ['/Users/Apple/Containerization_Technologies/team-07/api1-collector']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [38881] using StatReload
+INFO:     Started server process [38962]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+DATABASE_URL: sqlite:///./dev_api1.db
+INFO:     127.0.0.1:54940 - "GET / HTTP/1.1" 200 OK

@@ -1,0 +1,158 @@
+services:
+  traefik:
+    image: traefik:v3.1
+    container_name: threatlens-traefik
+    restart: unless-stopped
+    command:
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --entrypoints.web.address=:80
+      - --api.dashboard=true
+    ports:
+      - "${TRAEFIK_WEB_PORT:-8080}:80"
+      - "${TRAEFIK_DASHBOARD_PORT:-8088}:8080"
+    volumes:
+      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    networks:
+      - edge
+      - backend
+
+  db1:
+    image: postgres:16-alpine
+    container_name: threatlens-db1
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB1_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB1_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB1_NAME:-threatlens_db1}
+    volumes:
+      - db1-data:/var/lib/postgresql/data
+    networks:
+      - db1_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB1_USER:-postgres} -d ${DB1_NAME:-threatlens_db1}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db2:
+    image: postgres:16-alpine
+    container_name: threatlens-db2
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB2_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB2_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB2_NAME:-threatlens_db2}
+    volumes:
+      - db2-data:/var/lib/postgresql/data
+    networks:
+      - db2_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB2_USER:-postgres} -d ${DB2_NAME:-threatlens_db2}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: threatlens-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - queue_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api1:
+    build:
+      context: ./api1-collector
+      dockerfile: Dockerfile
+    container_name: threatlens-api1
+    restart: unless-stopped
+    depends_on:
+      db1:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${DB1_USER:-postgres}:${DB1_PASSWORD:-postgres}@db1:5432/${DB1_NAME:-threatlens_db1}
+      REDIS_URL: redis://redis:6379/0
+      RUN_MAIN: ${RUN_MAIN:-true}
+      ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
+      OTX_API_KEY: ${OTX_API_KEY:-}
+    volumes:
+      - ./api1-collector/src:/app/src
+    networks:
+      - backend
+      - db1_net
+      - queue_net
+      - outbound
+
+  api2:
+    build:
+      context: ./api2-investigator
+      dockerfile: Dockerfile
+    container_name: threatlens-api2
+    restart: unless-stopped
+    depends_on:
+      db2:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${DB2_USER:-postgres}:${DB2_PASSWORD:-postgres}@db2:5432/${DB2_NAME:-threatlens_db2}
+    volumes:
+      - ./api2-investigator:/app
+    networks:
+      - backend
+      - db2_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: threatlens-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      api1:
+        condition: service_started
+      api2:
+        condition: service_started
+    environment:
+      NODE_ENV: development
+      API1_TARGET: http://traefik:80/api1
+      API2_TARGET: http://traefik:80/api2
+      PORT: 3000
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    networks:
+      - edge
+
+networks:
+  edge:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true
+  db1_net:
+    driver: bridge
+    internal: true
+  db2_net:
+    driver: bridge
+    internal: true
+  queue_net:
+    driver: bridge
+    internal: true
+  outbound:
+    driver: bridge
+
+volumes:
+  db1-data:
+  db2-data:
+  redis-data:
+  frontend_node_modules:

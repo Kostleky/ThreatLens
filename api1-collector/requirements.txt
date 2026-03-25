@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+requests
+python-dotenv
+psycopg2-binary
+sqlalchemy
+pandas
+scikit-learn
+joblib
+apscheduler
+pytz
+geoip2

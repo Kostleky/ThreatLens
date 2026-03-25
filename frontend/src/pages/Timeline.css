@@ -1,0 +1,98 @@
+.chart-card { overflow: visible; }
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-right: 16px;
+}
+
+.chart-header .card-title { border-bottom: none; }
+
+.days-toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.toggle-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 4px 12px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s;
+  letter-spacing: 0.05em;
+}
+
+.toggle-btn:hover {
+  border-color: var(--border-bright);
+  color: var(--text-secondary);
+}
+
+.toggle-btn.active {
+  background: var(--cyan-glow);
+  border-color: var(--cyan-dim);
+  color: var(--cyan);
+}
+
+.chart-wrap { padding: 16px 8px 8px; }
+
+.chart-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 340px;
+  color: var(--text-dim);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+/* Recharts tooltip override */
+.chart-tooltip {
+  background: var(--bg-card);
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  min-width: 160px;
+  box-shadow: 0 0 16px var(--cyan-glow);
+}
+
+.tooltip-label {
+  font-size: 10px;
+  color: var(--cyan);
+  margin-bottom: 8px;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.tooltip-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tooltip-name {
+  font-size: 10px;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.tooltip-value {
+  font-size: 10px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
